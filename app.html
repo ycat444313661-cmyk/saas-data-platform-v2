@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام دورة حياة البيانات</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #273548;
+      --border: rgba(255,255,255,0.08);
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --blue: #2563eb;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+
+    .light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface2: #f8fafc;
+      --border: rgba(0,0,0,0.08);
+      --text: #0f172a;
+      --text2: #64748b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 80px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+
+    .logo-text { font-size: 16px; font-weight: 700; }
+    .logo-sub { font-size: 11px; color: var(--text2); }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .user-badge {
+      background: rgba(37,99,235,0.15);
+      color: #60a5fa;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-icon {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-icon:hover { background: var(--blue); border-color: var(--blue); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 16px 20px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      padding: 10px 18px;
+      border-radius: 10px 10px 0 0;
+      border: none;
+      background: var(--surface2);
+      color: var(--text2);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--blue);
+      border-bottom: 2px solid var(--blue);
+    }
+
+    .tab:hover:not(.active) { background: var(--surface); color: var(--text); }
+
+    /* Content */
+    .content { padding: 0 20px 20px; }
+
+    .tab-panel { display: none; padding-top: 20px; }
+    .tab-panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--blue));
+    }
+
+    .stat-card.green { --accent: var(--green); }
+    .stat-card.yellow { --accent: var(--yellow); }
+    .stat-card.red { --accent: var(--red); }
+    .stat-card.purple { --accent: var(--purple); }
+    .stat-card.teal { --accent: #14b8a6; }
+
+    .stat-icon { font-size: 24px; margin-bottom: 8px; }
+    .stat-value { font-size: 26px; font-weight: 800; color: var(--text); }
+    .stat-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+    /* Upload area */
+    .upload-area {
+      border: 2px dashed var(--blue);
+      border-radius: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: rgba(37,99,235,0.03);
+    }
+
+    .upload-area:hover, .upload-area.dragover {
+      background: rgba(37,99,235,0.08);
+      border-color: #3b82f6;
+    }
+
+    .upload-icon { font-size: 40px; margin-bottom: 12px; }
+    .upload-text { color: var(--text2); font-size: 14px; }
+    .upload-text strong { color: var(--blue); }
+
+    #fileInput { display: none; }
+
+    /* Buttons */
+    .btn {
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+    .btn-success { background: var(--green); color: white; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    /* Progress */
+    .progress-wrap { margin-top: 16px; display: none; }
+    .progress-bar {
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), #60a5fa);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.3s;
+    }
+    .progress-label { font-size: 12px; color: var(--text2); margin-top: 6px; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead { background: var(--surface2); }
+
+    th {
+      padding: 12px 14px;
+      text-align: right;
+      color: var(--text2);
+      font-weight: 600;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(37,99,235,0.04); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-create { background: rgba(16,185,129,0.15); color: #10b981; }
+    .badge-update { background: rgba(37,99,235,0.15); color: #60a5fa; }
+    .badge-delete { background: rgba(239,68,68,0.15); color: #f87171; }
+
+    /* Search & Filter */
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filter-row input,
+    .filter-row select {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .filter-row input:focus,
+    .filter-row select:focus { border-color: var(--blue); }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      min-width: 36px; height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .page-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+    .page-btn:hover:not(.active) { background: var(--surface2); }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 220px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      z-index: 9999;
+      opacity: 0;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 200;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 12px 4px 10px;
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn .nav-icon { font-size: 20px; }
+    .nav-btn.active { color: var(--blue); }
+
+    /* AI Section */
+    .ai-response {
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--text);
+      min-height: 80px;
+      border: 1px solid var(--border);
+    }
+
+    .ai-typing { color: var(--text2); }
+
+    .quick-questions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .quick-btn {
+      padding: 7px 14px;
+      background: rgba(37,99,235,0.1);
+      border: 1px solid rgba(37,99,235,0.2);
+      color: #60a5fa;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .quick-btn:hover { background: rgba(37,99,235,0.2); }
+
+    /* Upload history */
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-item:last-child { border-bottom: none; }
+    .history-icon { font-size: 24px; }
+    .history-info { flex: 1; }
+    .history-name { font-size: 14px; font-weight: 500; }
+    .history-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .history-badge {
+      background: rgba(16,185,129,0.15);
+      color: #10b981;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+    }
+
+    /* Settings */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { font-size: 14px; }
+    .setting-desc { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 28px;
+      width: 90%;
+      max-width: 400px;
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal h3 { margin-bottom: 20px; }
+
+    .modal input {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .modal input:focus { border-color: var(--blue); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+    /* Loading overlay */
+    #loadingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #loadingOverlay.show { display: flex; }
+
+    .loading-spinner {
+      width: 50px; height: 50px;
+      border: 4px solid rgba(255,255,255,0.2);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { color: white; font-size: 14px; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text2);
+    }
+
+    .empty-icon { font-size: 52px; margin-bottom: 12px; }
+    .empty-text { font-size: 15px; }
+    .empty-sub { font-size: 13px; margin-top: 6px; }
+
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      header { padding: 12px 16px; }
+      .content { padding: 0 12px 12px; }
+      .tabs { padding: 12px 12px 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">جاري المعالجة...</div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Header -->
+<header>
+  <div class="header-left">
+    <span style="font-size:28px">📊</span>
+    <div>
+      <div class="logo-text">Data Lifecycle</div>
+      <div class="logo-sub">نظام إدارة دورة حياة البيانات</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="user-badge" id="userBadge">👤</div>
+    <button class="btn-icon" onclick="toggleTheme()" title="تغيير المظهر">🌙</button>
+    <button class="btn-icon" onclick="refreshStats()" title="تحديث">🔄</button>
+  </div>
+</header>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('dashboard')">🏠 الرئيسية</button>
+  <button class="tab" onclick="switchTab('upload')">📤 رفع البيانات</button>
+  <button class="tab" onclick="switchTab('data')">📋 السجلات</button>
+  <button class="tab" onclick="switchTab('charts')">📈 الرسوم البيانية</button>
+  <button class="tab" onclick="switchTab('ai')">🤖 الذكاء الاصطناعي</button>
+  <button class="tab" onclick="switchTab('settings')">⚙️ الإعدادات</button>
+  <button class="tab" id="adminTab" style="display:none" onclick="switchTab('admin')">👑 الإدارة</button>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+  <!-- Dashboard Tab -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">إجمالي السجلات</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-label">عناصر نشطة</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon">🗑️</div>
+        <div class="stat-value" id="stat-deleted">0</div>
+        <div class="stat-label">محذوفة</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-icon">➕</div>
+        <div class="stat-value" id="stat-creates">0</div>
+        <div class="stat-label">إنشاء</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon">✏️</div>
+        <div class="stat-value" id="stat-updates">0</div>
+        <div class="stat-label">تحديث</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value" id="stat-users">0</div>
+        <div class="stat-label">مستخدمون</div>
+      </div>
+    </div>
+
+    <!-- Quick Chart -->
+    <div class="card">
+      <div class="card-title">📊 توزيع العمليات</div>
+      <div class="chart-container">
+        <canvas id="dashChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+      <div class="card-title">⏱️ آخر النشاطات</div>
+      <div id="recentActivity">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-text">لا توجد بيانات بعد</div>
+          <div class="empty-sub">ارفع ملف Excel للبدء</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Tab -->
+  <div class="tab-panel" id="tab-upload">
+
+    <!-- Step 1: Drop Zone -->
+    <div class="card" id="uploadStep1">
+      <div class="card-title">📤 رفع أي ملف Excel</div>
+
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📊</div>
+        <div class="upload-text">
+          <strong>اضغط للاختيار</strong> أو اسحب الملف هنا
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-top:8px">
+          يدعم <b>.xlsx &nbsp; .xls &nbsp; .csv</b> — حد أقصى 20MB — <span style="color:var(--green)">✅ أي تنسيق عمود</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(this)">
+
+      <div class="progress-wrap" id="progressWrap" style="display:none">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">جاري القراءة...</div>
+      </div>
+
+      <div id="uploadResult"></div>
+    </div>
+
+    <!-- Step 2: Column Mapping (hidden until file loaded) -->
+    <div class="card" id="uploadStep2" style="display:none">
+      <div class="card-title">🗂️ تعيين الأعمدة <span style="font-size:12px;font-weight:400;color:var(--text2)">(اختياري — النظام يكتشف تلقائياً)</span></div>
+
+      <div style="background:rgba(37,99,235,0.07);border:1px solid rgba(37,99,235,0.2);border-radius:12px;padding:14px;margin-bottom:16px;font-size:13px">
+        <b>📄</b> <span id="previewFilename"></span>
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        <b id="previewRows"></b> صف
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        <b id="previewCols"></b> عمود
+      </div>
+
+      <!-- Mapping grid -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px" id="mappingGrid">
+        <!-- rows injected by JS -->
+      </div>
+
+      <!-- Preview table -->
+      <div class="card-title" style="font-size:13px;margin-top:8px">👁️ معاينة أول 5 صفوف</div>
+      <div class="table-wrap" id="previewTable" style="max-height:220px;overflow-y:auto"></div>
+
+      <div class="btn-group" style="margin-top:16px">
+        <button class="btn btn-primary" id="uploadBtn" onclick="uploadFile()">
+          📤 استيراد البيانات
+        </button>
+        <button class="btn btn-secondary" onclick="clearUpload()">
+          🔄 رفع ملف آخر
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Success card (hidden) -->
+    <div class="card" id="uploadStep3" style="display:none">
+      <div style="text-align:center;padding:20px">
+        <div style="font-size:52px;margin-bottom:12px">✅</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green);margin-bottom:8px">تم الاستيراد بنجاح!</div>
+        <div id="uploadSummary" style="font-size:14px;color:var(--text2);line-height:2"></div>
+        <div class="btn-group" style="justify-content:center;margin-top:16px">
+          <button class="btn btn-primary" onclick="switchTab('data')">📋 عرض البيانات</button>
+          <button class="btn btn-secondary" onclick="clearUpload()">📤 رفع ملف آخر</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload History -->
+    <div class="card">
+      <div class="card-title">🕒 سجل الرفع</div>
+      <div id="uploadHistory">
+        <div class="empty-state" style="padding:20px">
+          <div class="empty-icon">📂</div>
+          <div class="empty-text">لا يوجد سجل رفع</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help card -->
+    <div class="card">
+      <div class="card-title">💡 كيف يعمل النظام</div>
+      <div style="font-size:13px;color:var(--text2);line-height:2">
+        <div>📌 <b>ارفع أي ملف Excel</b> بأي أسماء أعمدة — لا يوجد تنسيق إلزامي</div>
+        <div>🔍 <b>اكتشاف تلقائي</b> — النظام يحاول التعرف على الأعمدة ذاتياً</div>
+        <div>🗂️ <b>تعيين يدوي</b> — يمكنك تحديد أي عمود يمثل ماذا</div>
+        <div>📊 <b>الإجراءات</b> — يدعم: CREATE, UPDATE, DELETE (وكذلك بالعربي: إنشاء، تحديث، حذف)</div>
+        <div>💾 <b>البيانات الكاملة</b> — يُخزَّن الصف كاملاً مع البيانات الأصلية</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Data Tab -->
+  <div class="tab-panel" id="tab-data">
+    <div class="card">
+      <div class="card-title">🔍 البحث والتصفية</div>
+      <div class="filter-row">
+        <input type="text" id="searchInput" placeholder="🔍 بحث..." oninput="debounceSearch()">
+        <select id="actionFilter" onchange="loadData()">
+          <option value="">كل العمليات</option>
+          <option value="CREATE">CREATE</option>
+          <option value="UPDATE">UPDATE</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      </div>
+      <div class="btn-group" style="margin-top:0">
+        <button class="btn btn-success" onclick="exportExcel()">📥 تصدير Excel</button>
+        <button class="btn btn-secondary" onclick="exportPDF()">📄 تصدير PDF</button>
+        <button class="btn btn-secondary" onclick="loadData()">🔄 تحديث</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Data ID</th>
+              <th>العملية</th>
+              <th>المستخدم</th>
+              <th>التاريخ</th>
+              <th>رُفع بواسطة</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <tr>
+              <td colspan="6">
+                <div class="empty-state">
+                  <div class="empty-icon">📭</div>
+                  <div class="empty-text">لا توجد بيانات</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <!-- Charts Tab -->
+  <div class="tab-panel" id="tab-charts">
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">🍩 توزيع العمليات</div>
+        <div class="chart-container">
+          <canvas id="doughnutChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 نشاط المستخدمين</div>
+        <div class="chart-container">
+          <canvas id="userChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📈 تحليل العمليات لكل مستخدم</div>
+      <div class="chart-container" style="height:280px">
+        <canvas id="stackedChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔢 إحصائيات مفصلة</div>
+      <div id="detailedStats">
+        <div class="empty-state" style="padding:20px">جاري التحميل...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Tab -->
+  <div class="tab-panel" id="tab-ai">
+    <div class="card">
+      <div class="card-title">🤖 المساعد الذكي</div>
+      <div class="quick-questions">
+        <button class="quick-btn" onclick="askQuick('ما هي العناصر الأكثر نشاطاً؟')">العناصر النشطة</button>
+        <button class="quick-btn" onclick="askQuick('من هو أكثر مستخدم نشاطاً؟')">أنشط مستخدم</button>
+        <button class="quick-btn" onclick="askQuick('كم نسبة الحذف؟')">نسبة الحذف</button>
+        <button class="quick-btn" onclick="askQuick('اعطني ملخص شامل للبيانات')">ملخص شامل</button>
+        <button class="quick-btn" onclick="askQuick('ما هي التوصيات بناء على البيانات؟')">التوصيات</button>
+      </div>
+
+      <div style="display:flex; gap:10px">
+        <input type="text" id="aiQuestion" placeholder="اسأل أي سؤال عن بياناتك..."
+          style="flex:1; padding:12px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:14px; font-family:inherit; outline:none"
+          onkeydown="if(event.key==='Enter') askAI()">
+        <button class="btn btn-primary" onclick="askAI()">إرسال</button>
+      </div>
+      <div class="ai-response" id="aiResponse">
+        <span style="color:var(--text2)">💬 اسأل عن بياناتك وسيقوم الذكاء الاصطناعي بتحليلها وإجابتك...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 رؤى تلقائية</div>
+      <div id="autoInsights">
+        <div class="empty-state" style="padding:20px">
+          <div class="empty-icon">🔮</div>
+          <div class="empty-text">ارفع بيانات لرؤية التحليلات التلقائية</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="card">
+      <div class="card-title">⚙️ إعدادات النظام</div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🌙 الوضع الليلي / النهاري</div>
+          <div class="setting-desc">تبديل مظهر التطبيق</div>
+        </div>
+        <button class="btn btn-secondary" onclick="toggleTheme()">تبديل</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">📥 تصدير جميع البيانات</div>
+          <div class="setting-desc">تنزيل كل السجلات كملف Excel</div>
+        </div>
+        <button class="btn btn-success" onclick="exportExcel()">تصدير</button>
+      </div>
+
+      <div class="setting-row" id="clearDataRow" style="display:none">
+        <div>
+          <div class="setting-label">🗑️ مسح جميع البيانات</div>
+          <div class="setting-desc">حذف كل السجلات (المسؤول فقط)</div>
+        </div>
+        <button class="btn btn-danger" onclick="confirmClearData()">مسح</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔐 تغيير كلمة المرور</div>
+      <input type="password" id="oldPass" placeholder="كلمة المرور الحالية"
+        style="width:100%; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; margin-bottom:10px; outline:none">
+      <input type="password" id="newPass" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)"
+        style="width:100%; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; margin-bottom:10px; outline:none">
+      <input type="password" id="confirmPass" placeholder="تأكيد كلمة المرور الجديدة"
+        style="width:100%; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; margin-bottom:16px; outline:none">
+      <button class="btn btn-primary" onclick="changePassword()">💾 حفظ كلمة المرور</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👤 معلومات الحساب</div>
+      <div id="accountInfo" style="color:var(--text2); font-size:14px; line-height:2">
+        جاري التحميل...
+      </div>
+      <div class="btn-group" style="margin-top:16px">
+        <button class="btn btn-danger" onclick="logout()">🚪 تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('dashboard', this)">
+    <span class="nav-icon">🏠</span>الرئيسية
+  </button>
+  <button class="nav-btn" onclick="switchTab('upload', this)">
+    <span class="nav-icon">📤</span>رفع
+  </button>
+  <button class="nav-btn" onclick="switchTab('data', this)">
+    <span class="nav-icon">📋</span>السجلات
+  </button>
+  <button class="nav-btn" onclick="switchTab('charts', this)">
+    <span class="nav-icon">📈</span>الرسوم
+  </button>
+  <button class="nav-btn" onclick="switchTab('ai', this)">
+    <span class="nav-icon">🤖</span>الذكاء
+  </button>
+</nav>
+
+<!-- Clear Data Modal -->
+<div class="modal-overlay" id="clearModal">
+  <div class="modal">
+    <h3>⚠️ تأكيد الحذف</h3>
+    <p style="color:var(--text2); font-size:14px; margin-bottom:20px; line-height:1.6">
+      هل أنت متأكد من حذف جميع السجلات؟ لا يمكن التراجع عن هذا الإجراء.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" style="flex:1" onclick="clearData()">نعم، احذف</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('clearModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let currentPage = 1;
+let totalPages = 1;
+let currentStats = null;
+let currentUserActivity = null;
+let selectedFile = null;
+let dashChart = null, doughnutChart = null, userChart = null, stackedChart = null;
+
+  <!-- ✅ Admin Panel (SaaS) -->
+  <div class="tab-panel" id="tab-admin">
+    <div style="max-width:900px; margin:0 auto">
+      <h2 style="margin-bottom:20px; font-size:20px">👑 لوحة الإدارة</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:24px" id="adminStatsCards"></div>
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
+          <h3 style="font-size:16px">👥 المستخدمون المسجلون</h3>
+          <button onclick="loadAdminUsers()" style="background:var(--blue); color:white; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:13px">🔄 تحديث</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>اسم المستخدم</th><th>الدور</th><th>السجلات</th><th>الرفعات</th><th>تاريخ التسجيل</th><th>إجراء</th></tr></thead>
+            <tbody id="adminUsersTable"><tr><td colspan="7" style="text-align:center;color:var(--text2)">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="border:1px solid rgba(239,68,68,0.3)">
+        <h3 style="color:#ef4444; margin-bottom:14px; font-size:16px">⚠️ منطقة الخطر</h3>
+        <button onclick="confirmClearData()" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#ef4444; padding:10px 20px; border-radius:8px; cursor:pointer; font-size:14px">🗑️ حذف جميع السجلات</button>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+let currentPage = 1, totalPages = 1, currentStats = null, currentUserActivity = null;
+let dashChart = null, doughnutChart = null, userChart = null, stackedChart = null;
+let isDark = true, currentRole = null, searchTimeout = null;
+
+async function init() {
+  const res = await fetch('/api/check');
+  const data = await res.json();
+  if (!data.logged) { window.location.href = '/'; return; }
+  currentRole = data.role;
+  document.getElementById('userBadge').textContent = `👤 ${data.username}`;
+  document.getElementById('accountInfo').innerHTML = `<b>اسم المستخدم:</b> ${data.username}<br><b>الدور:</b> ${data.role === 'admin' ? '👑 مسؤول' : '👤 مستخدم'}`;
+  if (data.role === 'admin') {
+    document.getElementById('clearDataRow').style.display = 'flex';
+    document.getElementById('adminTab').style.display = '';
+  }
+  await refreshStats();
+  loadUploadHistory();
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const panel = document.getElementById('tab-' + tabId);
+  if (panel) panel.classList.add('active');
+  const tabMap = { dashboard:0, upload:1, data:2, charts:3, ai:4, settings:5, admin:6 };
+  const tabBtns = document.querySelectorAll('.tab');
+  if (tabBtns[tabMap[tabId]]) tabBtns[tabMap[tabId]].classList.add('active');
+  if (tabId === 'data') loadData();
+  if (tabId === 'charts') loadCharts();
+  if (tabId === 'ai') loadInsights();
+  if (tabId === 'admin') { loadAdminUsers(); loadAdminStats(); }
+}
+
+async function refreshStats() {
+  try {
+    const res = await fetch('/api/stats');
+    const data = await res.json();
+    if (!data.success) return;
+    currentStats = data.stats;
+    document.getElementById('stat-total').textContent = (data.stats.total||0).toLocaleString();
+    document.getElementById('stat-active').textContent = (data.stats.active||0).toLocaleString();
+    document.getElementById('stat-deleted').textContent = (data.stats.deleted||0).toLocaleString();
+    document.getElementById('stat-creates').textContent = (data.stats.creates||0).toLocaleString();
+    document.getElementById('stat-updates').textContent = (data.stats.updates||0).toLocaleString();
+    document.getElementById('stat-users').textContent = (data.stats.unique_users||0).toLocaleString();
+    updateDashChart(data.stats);
+    loadRecentActivity();
+  } catch(e) {}
+}
+
+function updateDashChart(stats) {
+  const ctx = document.getElementById('dashChart').getContext('2d');
+  if (dashChart) dashChart.destroy();
+  if (!stats.total) return;
+  dashChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels:['إنشاء','تحديث','حذف'], datasets:[{ data:[stats.creates||0,stats.updates||0,stats.deletes||0], backgroundColor:['#10b981','#2563eb','#ef4444'], borderWidth:0, hoverOffset:8 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ color:'#94a3b8', padding:16, font:{size:12} } } }, cutout:'65%' }
+  });
+}
+
+async function loadRecentActivity() {
+  const res = await fetch('/api/data?limit=5&page=1');
+  const data = await res.json();
+  const el = document.getElementById('recentActivity');
+  if (!data.data||!data.data.length) { el.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">لا توجد نشاطات</div></div>`; return; }
+  el.innerHTML = data.data.map(r=>`<div class="history-item"><div class="history-icon">${r.action==='CREATE'?'✅':r.action==='UPDATE'?'✏️':'🗑️'}</div><div class="history-info"><div class="history-name">Data ID: ${r.data_id} — ${r.user}</div><div class="history-meta">${r.timestamp||r.created_at||''}</div></div><span class="badge badge-${r.action.toLowerCase()}">${r.action}</span></div>`).join('');
+}
+
+// ─── Upload: drag & drop ──────────────────────────────────────────────────────
+const uploadArea = document.getElementById('uploadArea');
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => { e.preventDefault(); uploadArea.classList.remove('dragover'); const f=e.dataTransfer.files[0]; if(f) previewFile(f); });
+
+function handleFileSelect(input) { if(input.files[0]) previewFile(input.files[0]); }
+
+// ─── STEP 1: Send file to /api/preview → get columns + sample ───────────────
+async function previewFile(file) {
+  selectedFile = file;
+  const pw=document.getElementById('progressWrap'), pf=document.getElementById('progressFill'), pl=document.getElementById('progressLabel');
+  pw.style.display='block'; pf.style.width='40%'; pl.textContent='جاري قراءة الملف...';
+  document.getElementById('uploadResult').innerHTML='';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res  = await fetch('/api/preview', { method:'POST', body:formData });
+    const data = await res.json();
+    pw.style.display='none';
+
+    if (!data.success) { toast('❌ ' + (data.message || 'خطأ في قراءة الملف')); return; }
+
+    // ✅ Store file object for upload step (no base64 needed - we keep the File object)
+    selectedFile = file; // keep original File object
+
+    // Show Step 2
+    document.getElementById('uploadStep2').style.display = 'block';
+    document.getElementById('previewFilename').textContent = data.filename;
+    document.getElementById('previewRows').textContent     = data.totalRows.toLocaleString();
+    document.getElementById('previewCols').textContent     = data.columns.length;
+
+    // Build mapping dropdowns
+    const fields = [
+      { key:'data_id',   label:'🔑 معرّف البيانات (ID)', hint:'الرقم التعريفي لكل سجل' },
+      { key:'action',    label:'⚡ الإجراء (Action)',     hint:'CREATE / UPDATE / DELETE' },
+      { key:'user',      label:'👤 المستخدم (User)',      hint:'من قام بالإجراء' },
+      { key:'timestamp', label:'📅 التاريخ (Date)',        hint:'تاريخ العملية' },
+      { key:'notes',     label:'📝 ملاحظات (Notes)',       hint:'أي معلومات إضافية' },
+    ];
+
+    const autoMap = autoDetectColumns(data.columns);
+    let html = '';
+    fields.forEach(f => {
+      const sel = autoMap[f.key] || '';
+      html += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">${f.label}</div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:8px">${f.hint}</div>
+        <select id="map_${f.key}" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit">
+          <option value="">— تلقائي —</option>
+          ${data.columns.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${c}</option>`).join('')}
+        </select>
+        ${sel ? `<div style="font-size:11px;color:var(--green);margin-top:4px">✅ اكتُشف تلقائياً: <b>${sel}</b></div>` : ''}
+      </div>`;
+    });
+    document.getElementById('mappingGrid').innerHTML = html;
+
+    // Build preview table
+    const cols = data.columns;
+    let tbl = `<table><thead><tr>${cols.map(c=>`<th style="white-space:nowrap">${c}</th>`).join('')}</tr></thead><tbody>`;
+    data.sample.forEach(row => {
+      tbl += `<tr>${cols.map(c=>`<td style="font-size:12px;white-space:nowrap">${String(row[c]??'')}</td>`).join('')}</tr>`;
+    });
+    tbl += '</tbody></table>';
+    document.getElementById('previewTable').innerHTML = tbl;
+
+  } catch(e) {
+    pw.style.display='none';
+    toast('❌ خطأ في الاتصال بالخادم');
+  }
+}
+
+// Auto-detect columns by name patterns
+function autoDetectColumns(cols) {
+  const map = {};
+  const find = (patterns) => cols.find(c => patterns.some(p => c.toLowerCase().replace(/\s/g,'').includes(p)));
+  map.data_id   = find(['data_id','dataid','_id','رقم','معرف','مسلسل','serial','code','كود','رقمالبيانات','no.','#']);
+  map.action    = find(['action','operation','type','نوع','إجراء','عملية','اجراء','الإجراء','status']);
+  map.user      = find(['user','username','مستخدم','اسم','المستخدم','name','موظف','employee','by','الموظف']);
+  map.timestamp = find(['timestamp','date','time','تاريخ','وقت','يوم','datetime','created']);
+  map.notes     = find(['note','notes','comment','description','ملاحظ','وصف','تعليق','remarks','details']);
+  return map;
+}
+
+function clearUpload() {
+  selectedFile = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('uploadResult').innerHTML = '';
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('uploadStep2').style.display  = 'none';
+  document.getElementById('uploadStep3').style.display  = 'none';
+  document.getElementById('uploadStep1').style.display  = 'block';
+}
+
+// ─── STEP 2: Send the actual File object + mapping together as FormData ───────
+async function uploadFile() {
+  if (!selectedFile) { toast('❌ لا يوجد ملف محدد'); return; }
+
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري الاستيراد...';
+
+  // Build mapping object, skip empty values
+  const mapping = {};
+  ['data_id','action','user','timestamp','notes'].forEach(k => {
+    const v = document.getElementById('map_'+k)?.value || '';
+    if (v) mapping[k] = v;
+  });
+
+  // ✅ Send file + mapping together in ONE multipart request
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+  formData.append('mapping', JSON.stringify(mapping));
+
+  try {
+    const res  = await fetch('/api/upload', { method:'POST', body:formData });
+    const data = await res.json();
+
+    if (data.success) {
+      document.getElementById('uploadStep1').style.display = 'none';
+      document.getElementById('uploadStep2').style.display = 'none';
+      document.getElementById('uploadStep3').style.display = 'block';
+      document.getElementById('uploadSummary').innerHTML   =
+        `📦 إجمالي الصفوف: <b>${data.total}</b><br>✅ تم استيراد: <b style="color:var(--green)">${data.inserted}</b> سجل`;
+      toast('✅ تم استيراد البيانات بنجاح!');
+      refreshStats();
+      loadUploadHistory();
+    } else {
+      toast('❌ ' + (data.message || 'فشل الاستيراد'));
+    }
+  } catch(e) {
+    toast('❌ خطأ في الاتصال بالخادم');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📤 استيراد البيانات';
+  }
+}
+
+async function loadUploadHistory() {
+  try {
+    const res=await fetch('/api/upload-history'); const data=await res.json();
+    const el=document.getElementById('uploadHistory');
+    if(!data.data||!data.data.length) { el.innerHTML=`<div class="empty-state" style="padding:20px"><div class="empty-icon">📂</div><div class="empty-text">لا يوجد سجل رفع</div></div>`; return; }
+    el.innerHTML=data.data.map(h=>`<div class="history-item"><div class="history-icon">📊</div><div class="history-info"><div class="history-name">${h.filename}</div><div class="history-meta">${h.rows_count} سجل | ${h.uploaded_by} | ${h.uploaded_at?.split('T')[0]||''}</div></div><span class="history-badge">✅ ${h.status}</span></div>`).join('');
+  } catch(e){}
+}
+
+function debounceSearch() { clearTimeout(searchTimeout); searchTimeout=setTimeout(loadData,400); }
+
+async function loadData(page=1) {
+  currentPage=page;
+  const search=document.getElementById('searchInput').value, action=document.getElementById('actionFilter').value;
+  const params=new URLSearchParams({page,limit:20});
+  if(search) params.append('search',search);
+  if(action) params.append('action',action);
+  try {
+    const res=await fetch('/api/data?'+params); const data=await res.json();
+    const tbody=document.getElementById('dataTableBody');
+    if(!data.data||!data.data.length) { tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">لا توجد سجلات</div></div></td></tr>`; document.getElementById('pagination').innerHTML=''; return; }
+    tbody.innerHTML=data.data.map(r=>`<tr><td>${r.id}</td><td><b>${r.data_id}</b></td><td><span class="badge badge-${r.action.toLowerCase()}">${r.action}</span></td><td>${r.user}</td><td style="font-size:12px;color:var(--text2)">${r.timestamp||'-'}</td><td style="font-size:12px;color:var(--text2)">${r.uploaded_by||'-'}</td></tr>`).join('');
+    totalPages=data.pages; renderPagination(data.page,data.pages,data.total);
+  } catch(e) { toast('❌ خطأ في تحميل البيانات'); }
+}
+
+function renderPagination(current,total,totalRows) {
+  const el=document.getElementById('pagination');
+  if(total<=1){el.innerHTML=`<span style="font-size:12px;color:var(--text2)">إجمالي: ${totalRows} سجل</span>`;return;}
+  let html='';
+  if(current>1) html+=`<button class="page-btn" onclick="loadData(${current-1})">◀</button>`;
+  const start=Math.max(1,current-2), end=Math.min(total,start+4);
+  for(let i=start;i<=end;i++) html+=`<button class="page-btn ${i===current?'active':''}" onclick="loadData(${i})">${i}</button>`;
+  if(current<total) html+=`<button class="page-btn" onclick="loadData(${current+1})">▶</button>`;
+  html+=`<span style="font-size:12px;color:var(--text2);margin-top:8px">إجمالي: ${totalRows}</span>`;
+  el.innerHTML=html;
+}
+
+async function loadCharts() {
+  try {
+    const [statsRes,usersRes]=await Promise.all([fetch('/api/stats'),fetch('/api/users-activity')]);
+    const statsData=await statsRes.json(), usersData=await usersRes.json();
+    currentUserActivity=usersData.data;
+    if(statsData.success) buildDoughnut(statsData.stats);
+    if(usersData.success) { buildUserChart(usersData.data); buildStackedChart(usersData.data); buildDetailedStats(statsData.stats,usersData.data); }
+  } catch(e){}
+}
+
+function buildDoughnut(stats) {
+  const ctx=document.getElementById('doughnutChart').getContext('2d');
+  if(doughnutChart) doughnutChart.destroy();
+  doughnutChart=new Chart(ctx,{type:'doughnut',data:{labels:['إنشاء','تحديث','حذف'],datasets:[{data:[stats.creates||0,stats.updates||0,stats.deletes||0],backgroundColor:['#10b981','#2563eb','#ef4444'],borderWidth:3,borderColor:'#1e293b'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',padding:12}}}}});
+}
+
+function buildUserChart(users) {
+  const ctx=document.getElementById('userChart').getContext('2d');
+  if(userChart) userChart.destroy();
+  const top10=users.slice(0,10);
+  userChart=new Chart(ctx,{type:'bar',data:{labels:top10.map(u=>u.user),datasets:[{label:'إجمالي العمليات',data:top10.map(u=>u.total),backgroundColor:'#2563eb',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#94a3b8'},grid:{display:false}}}}});
+}
+
+function buildStackedChart(users) {
+  const ctx=document.getElementById('stackedChart').getContext('2d');
+  if(stackedChart) stackedChart.destroy();
+  const top8=users.slice(0,8);
+  stackedChart=new Chart(ctx,{type:'bar',data:{labels:top8.map(u=>u.user),datasets:[{label:'إنشاء',data:top8.map(u=>u.creates),backgroundColor:'#10b981',borderRadius:4},{label:'تحديث',data:top8.map(u=>u.updates),backgroundColor:'#2563eb',borderRadius:4},{label:'حذف',data:top8.map(u=>u.deletes),backgroundColor:'#ef4444',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{stacked:true,ticks:{color:'#94a3b8'},grid:{display:false}},y:{stacked:true,ticks:{color:'#94a3b8'},grid:{color:'rgba(255,255,255,0.05)'}}}}});
+}
+
+function buildDetailedStats(stats,users) {
+  const deleteRate=stats.total?((stats.deletes/stats.total)*100).toFixed(1):0;
+  document.getElementById('detailedStats').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div style="background:var(--surface2);padding:14px;border-radius:12px;text-align:center"><div style="font-size:22px;font-weight:800;color:#10b981">${deleteRate}%</div><div style="font-size:12px;color:var(--text2)">نسبة الحذف</div></div><div style="background:var(--surface2);padding:14px;border-radius:12px;text-align:center"><div style="font-size:22px;font-weight:800;color:#2563eb">${stats.unique_items||0}</div><div style="font-size:12px;color:var(--text2)">عناصر فريدة</div></div></div><div style="margin-top:12px"><div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">🏆 أنشط المستخدمين</div>${users.slice(0,5).map((u,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:16px">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</span><span style="flex:1;font-size:13px">${u.user}</span><span style="font-weight:700;color:var(--blue)">${u.total}</span></div>`).join('')}</div>`;
+}
+
+// ─── AI ───────────────────────────────────────────────────────────────────────
+function askQuick(q) { document.getElementById('aiQuestion').value=q; askAI(); }
+async function askAI() {
+  const question=document.getElementById('aiQuestion').value.trim();
+  if(!question) return;
+  if(!currentStats){toast('⚠️ ارفع بيانات أولاً');return;}
+  const el=document.getElementById('aiResponse');
+  el.innerHTML='<span class="ai-typing">🤔 جاري التفكير...</span>';
+  try {
+    const context=buildDataContext();
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:`أنت محلل بيانات. لديك:\n${context}\nالسؤال: ${question}\nأجب بالعربية مختصراً.`}]})});
+    const data=await res.json();
+    el.innerHTML=(data.content?.[0]?.text||'لم أتمكن من الإجابة.').replace(/\n/g,'<br>');
+  } catch(e) { el.innerHTML='<span style="color:#ef4444">❌ خطأ في الاتصال</span>'; }
+}
+function buildDataContext() {
+  if(!currentStats) return 'لا توجد بيانات';
+  return `إحصائيات:\n- إجمالي: ${currentStats.total}\n- إنشاء: ${currentStats.creates}\n- تحديث: ${currentStats.updates}\n- حذف: ${currentStats.deletes}\n- نشط: ${currentStats.active}\n- محذوف: ${currentStats.deleted}`;
+}
+async function loadInsights() {
+  if(!currentStats) await refreshStats();
+  if(!currentStats||!currentStats.total) return;
+  const el=document.getElementById('autoInsights'), ins=[];
+  const dr=currentStats.total?(currentStats.deletes/currentStats.total*100).toFixed(1):0;
+  const ur=currentStats.total?(currentStats.updates/currentStats.total*100).toFixed(1):0;
+  if(dr>30) ins.push({icon:'⚠️',color:'#ef4444',text:`نسبة الحذف مرتفعة (${dr}%)`});
+  if(ur>50) ins.push({icon:'📝',color:'#f59e0b',text:`معدل التحديث مرتفع (${ur}%)`});
+  if(currentStats.active>currentStats.deleted*3) ins.push({icon:'✅',color:'#10b981',text:`معظم العناصر نشطة (${currentStats.active})`});
+  ins.push({icon:'📊',color:'#2563eb',text:`إجمالي ${currentStats.total} سجل`});
+  el.innerHTML=ins.map(i=>`<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start"><span style="font-size:22px;flex-shrink:0">${i.icon}</span><span style="font-size:14px;color:${i.color};line-height:1.6">${i.text}</span></div>`).join('');
+}
+
+// ─── Admin Functions ✅ ────────────────────────────────────────────────────────
+async function loadAdminUsers() {
+  try {
+    const res=await fetch('/api/admin/users'); const data=await res.json();
+    const tbody=document.getElementById('adminUsersTable');
+    if(!data.success||!data.data.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text2)">لا يوجد مستخدمون</td></tr>';return;}
+    tbody.innerHTML=data.data.map(u=>`<tr>
+      <td>${u.id}</td>
+      <td><b>${u.username}</b></td>
+      <td><span style="background:${u.role==='admin'?'rgba(245,158,11,0.15)':'rgba(37,99,235,0.15)'};color:${u.role==='admin'?'#f59e0b':'#3b82f6'};padding:2px 8px;border-radius:6px;font-size:12px">${u.role==='admin'?'👑 مسؤول':'👤 مستخدم'}</span></td>
+      <td>${u.records_count||0}</td>
+      <td>${u.uploads_count||0}</td>
+      <td style="font-size:12px;color:var(--text2)">${u.created_at?.split('T')[0]||'-'}</td>
+      <td>${u.role!=='admin'?`<button onclick="deleteUser(${u.id},'${u.username}')" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">🗑️ حذف</button>`:'<span style="color:var(--text2);font-size:12px">محمي</span>'}</td>
+    </tr>`).join('');
+  } catch(e){toast('❌ خطأ في تحميل المستخدمين');}
+}
+
+async function loadAdminStats() {
+  try {
+    const res=await fetch('/api/stats?all=true'); const data=await res.json();
+    if(!data.success) return;
+    const s=data.stats;
+    document.getElementById('adminStatsCards').innerHTML=`
+      <div class="stat-card"><div class="stat-value">${s.total||0}</div><div class="stat-label">📊 إجمالي السجلات</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:#10b981">${s.active||0}</div><div class="stat-label">✅ نشط</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:#2563eb">${s.unique_users||0}</div><div class="stat-label">👥 مستخدمون</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:#ef4444">${s.deletes||0}</div><div class="stat-label">🗑️ محذوف</div></div>
+    `;
+  } catch(e){}
+}
+
+async function deleteUser(id, username) {
+  if(!confirm(`هل تريد حذف المستخدم "${username}" وجميع بياناته؟`)) return;
+  try {
+    const res=await fetch(`/api/admin/users/${id}`,{method:'DELETE'}); const data=await res.json();
+    if(data.success){toast('✅ تم حذف المستخدم'); loadAdminUsers();}
+    else toast('❌ '+(data.message||'فشل الحذف'));
+  } catch(e){toast('❌ خطأ');}
+}
+
+// ─── Export ───────────────────────────────────────────────────────────────────
+async function exportExcel() {
+  showLoading('جاري تصدير البيانات...');
+  try {
+    const res=await fetch('/api/export'); const blob=await res.blob();
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download=`export-${new Date().toISOString().split('T')[0]}.xlsx`; a.click();
+    URL.revokeObjectURL(url); toast('✅ تم تصدير البيانات');
+  } catch(e){toast('❌ خطأ في التصدير');} finally{hideLoading();}
+}
+
+async function exportPDF() {
+  const res=await fetch('/api/data?limit=100&page=1'); const data=await res.json();
+  if(!data.data||!data.data.length){toast('لا توجد بيانات');return;}
+  const {jsPDF}=window.jspdf, doc=new jsPDF();
+  doc.setFontSize(16); doc.text('Data Lifecycle Report',14,20);
+  doc.setFontSize(10); doc.text(`Generated: ${new Date().toLocaleDateString()}`,14,28);
+  doc.autoTable({startY:35,head:[['ID','Data ID','Action','User','Timestamp']],body:data.data.map(r=>[r.id,r.data_id,r.action,r.user,r.timestamp||'']),styles:{fontSize:9},headStyles:{fillColor:[37,99,235]}});
+  doc.save(`export-${new Date().toISOString().split('T')[0]}.pdf`); toast('✅ تم تصدير PDF');
+}
+
+// ─── Settings ─────────────────────────────────────────────────────────────────
+function toggleTheme() { isDark=!isDark; document.documentElement.classList.toggle('light',!isDark); document.body.classList.toggle('light',!isDark); localStorage.setItem('theme',isDark?'dark':'light'); }
+
+async function changePassword() {
+  const old=document.getElementById('oldPass').value, nw=document.getElementById('newPass').value, confirm=document.getElementById('confirmPass').value;
+  if(!old||!nw||!confirm){toast('⚠️ أكمل جميع الحقول');return;}
+  if(nw!==confirm){toast('❌ كلمتا المرور غير متطابقتين');return;}
+  if(nw.length<6){toast('❌ كلمة المرور يجب أن تكون 6 أحرف');return;}
+  const res=await fetch('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oldPassword:old,newPassword:nw})});
+  const data=await res.json(); toast(data.success?'✅ '+data.message:'❌ '+data.message);
+  if(data.success){document.getElementById('oldPass').value='';document.getElementById('newPass').value='';document.getElementById('confirmPass').value='';}
+}
+
+function confirmClearData() { document.getElementById('clearModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function clearData() {
+  closeModal('clearModal'); showLoading('جاري حذف البيانات...');
+  try { const res=await fetch('/api/data/clear',{method:'DELETE'}); const data=await res.json(); if(data.success){toast('✅ تم حذف جميع السجلات');refreshStats();}else{toast('❌ '+(data.message||'فشل'));} } catch(e){toast('❌ خطأ');} finally{hideLoading();}
+}
+
+async function logout() { await fetch('/api/logout',{method:'POST'}); window.location.href='/'; }
+
+function toast(msg,duration=3000) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),duration); }
+function showLoading(msg='جاري المعالجة...') { document.querySelector('#loadingOverlay .loading-text').textContent=msg; document.getElementById('loadingOverlay').classList.add('show'); }
+function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
+
+if(localStorage.getItem('theme')==='light'){isDark=false;document.body.classList.add('light');}
+init();
+</script>
+</body>
+</html>

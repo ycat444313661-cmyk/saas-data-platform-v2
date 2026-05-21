@@ -1,0 +1,10 @@
+run = "node server.js"
+entrypoint = "server.js"
+
+[env]
+PORT = "3000"
+SESSION_SECRET = "data-lifecycle-secret-change-this"
+
+[[ports]]
+localPort = 3000
+externalPort = 80

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام تحليل البيانات | SaaS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    body::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(37,99,235,0.15), transparent 70%);
+      top: -100px; right: -100px;
+      border-radius: 50%;
+      animation: pulse 4s ease-in-out infinite;
+    }
+    body::after {
+      content: '';
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(16,185,129,0.1), transparent 70%);
+      bottom: -50px; left: -50px;
+      border-radius: 50%;
+      animation: pulse 4s ease-in-out infinite reverse;
+    }
+    @keyframes pulse { 0%,100%{transform:scale(1);opacity:.5} 50%{transform:scale(1.1);opacity:1} }
+
+    .card {
+      background: rgba(30,41,59,0.9);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      position: relative;
+      z-index: 10;
+      animation: slideUp 0.5s ease;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+    .logo { text-align: center; margin-bottom: 32px; }
+    .logo-icon { font-size: 52px; display: block; margin-bottom: 12px; }
+    .logo h1 { color: white; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .logo p { color: #94a3b8; font-size: 13px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+      gap: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.3s;
+      background: transparent;
+      color: #94a3b8;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.4);
+    }
+
+    /* Forms */
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+
+    .form-group { margin-bottom: 18px; }
+    label { display: block; color: #94a3b8; font-size: 13px; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: white;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s;
+    }
+    input:focus { border-color: #2563eb; background: rgba(255,255,255,0.1); }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.4); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+    .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,185,129,0.4); }
+
+    .msg {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-top: 16px;
+      display: none;
+    }
+    .msg.error { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+    .msg.success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+    .msg.show { display: block; }
+
+    .hint { color: #64748b; font-size: 12px; text-align: center; margin-top: 20px; }
+    .hint span { color: #3b82f6; }
+
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 20px 0; }
+
+    .password-strength { margin-top: 6px; }
+    .strength-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; transition: all 0.3s; width: 0; }
+    .strength-text { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <span class="logo-icon">📊</span>
+      <h1>نظام تحليل البيانات</h1>
+      <p>منصة SaaS لإدارة ورفع وتحليل البيانات</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">🔑 تسجيل الدخول</button>
+      <button class="tab-btn" onclick="switchTab('register')">✨ حساب جديد</button>
+    </div>
+
+    <!-- Login -->
+    <div class="form-panel active" id="loginPanel">
+      <div class="form-group">
+        <label>اسم المستخدم</label>
+        <input type="text" id="loginUser" placeholder="أدخل اسم المستخدم" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPass" placeholder="أدخل كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+      </div>
+      <button class="btn btn-primary" id="loginBtn" onclick="login()">تسجيل الدخول</button>
+      <div class="msg" id="loginMsg"></div>
+      <hr class="divider">
+      <div class="hint">حساب تجريبي: <span>admin</span> / <span>admin123</span></div>
+    </div>
+
+    <!-- Register -->
+    <div class="form-panel" id="registerPanel">
+      <div class="form-group">
+        <label>اسم المستخدم <span style="color:#ef4444">*</span></label>
+        <input type="text" id="regUser" placeholder="3 أحرف على الأقل" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور <span style="color:#ef4444">*</span></label>
+        <input type="password" id="regPass" placeholder="6 أحرف على الأقل" autocomplete="new-password" oninput="checkStrength(this.value)">
+        <div class="password-strength">
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="strength-text" id="strengthText"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>تأكيد كلمة المرور <span style="color:#ef4444">*</span></label>
+        <input type="password" id="regPass2" placeholder="أعد إدخال كلمة المرور" autocomplete="new-password" onkeydown="if(event.key==='Enter')register()">
+      </div>
+      <button class="btn btn-green" id="regBtn" onclick="register()">إنشاء الحساب</button>
+      <div class="msg" id="registerMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    // Auto redirect if logged in
+    fetch('/api/check').then(r => r.json()).then(d => {
+      if (d.logged) location.href = '/app.html';
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (i === 0) === (tab === 'login')));
+      document.getElementById('loginPanel').classList.toggle('active', tab === 'login');
+      document.getElementById('registerPanel').classList.toggle('active', tab === 'register');
+    }
+
+    function showMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `msg ${type} show`;
+    }
+
+    function checkStrength(pass) {
+      const fill = document.getElementById('strengthFill');
+      const text = document.getElementById('strengthText');
+      let score = 0;
+      if (pass.length >= 6) score++;
+      if (pass.length >= 10) score++;
+      if (/[A-Z]/.test(pass)) score++;
+      if (/[0-9]/.test(pass)) score++;
+      if (/[^A-Za-z0-9]/.test(pass)) score++;
+      const levels = [
+        { pct: '20%', color: '#ef4444', label: 'ضعيفة جداً' },
+        { pct: '40%', color: '#f97316', label: 'ضعيفة' },
+        { pct: '60%', color: '#eab308', label: 'متوسطة' },
+        { pct: '80%', color: '#22c55e', label: 'قوية' },
+        { pct: '100%', color: '#10b981', label: 'قوية جداً ✅' },
+      ];
+      const lvl = levels[Math.min(score, 4)];
+      fill.style.width = pass ? lvl.pct : '0';
+      fill.style.background = lvl.color;
+      text.textContent = pass ? lvl.label : '';
+    }
+
+    async function login() {
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الدخول...';
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('loginUser').value.trim(),
+            password: document.getElementById('loginPass').value
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showMsg('loginMsg', '✅ تم الدخول! جاري التحويل...', 'success');
+          setTimeout(() => location.href = '/app.html', 800);
+        } else {
+          showMsg('loginMsg', '❌ ' + data.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'تسجيل الدخول';
+        }
+      } catch {
+        showMsg('loginMsg', '❌ خطأ في الاتصال', 'error');
+        btn.disabled = false;
+        btn.textContent = 'تسجيل الدخول';
+      }
+    }
+
+    async function register() {
+      const user = document.getElementById('regUser').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const pass2 = document.getElementById('regPass2').value;
+
+      if (user.length < 3) return showMsg('registerMsg', '❌ اسم المستخدم يجب أن يكون 3 أحرف على الأقل', 'error');
+      if (pass.length < 6) return showMsg('registerMsg', '❌ كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+      if (pass !== pass2) return showMsg('registerMsg', '❌ كلمتا المرور غير متطابقتان', 'error');
+
+      const btn = document.getElementById('regBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري الإنشاء...';
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, password: pass })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showMsg('registerMsg', '✅ تم إنشاء الحساب! يمكنك الدخول الآن', 'success');
+          setTimeout(() => switchTab('login'), 1500);
+        } else {
+          showMsg('registerMsg', '❌ ' + data.message, 'error');
+        }
+      } catch {
+        showMsg('registerMsg', '❌ خطأ في الاتصال', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'إنشاء الحساب';
+    }
+  </script>
+</body>
+</html>
